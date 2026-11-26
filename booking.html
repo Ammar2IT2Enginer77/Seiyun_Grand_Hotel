@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الحجز والفاتورة الفورية | Seiyun Grand Hotel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <div>
+                Seiyun Grand Hotel
+                <span>فندق سيئون جراند الفاخر</span>
+            </div>
+        </a>
+        <button class="menu-toggle" onclick="toggleMobileMenu()">☰</button>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="rooms.html">الغرف والأجنحة</a></li>
+            <li><a href="facilities.html">المرافق والملحقات</a></li>
+            <li><a href="booking.html" class="active">احجز الآن</a></li>
+            <li><a href="admin.html">لوحة الإدارة</a></li>
+        </ul>
+    </nav>
+
+    <section class="container">
+        <div class="section-header">
+            <h2>إتمام الحجز وحساب الفاتورة الفورية</h2>
+            <p>حدد غرفتك، عدد الليالي، والملحقات الاختيارية وسيتم تجهيز فاتورتك وتأكيدها عبر النظام أو واتساب</p>
+        </div>
+
+        <div class="booking-layout">
+            <div class="form-box">
+                <form id="bookingForm" onsubmit="confirmBooking(event)">
+                    <div class="form-group">
+                        <label>اسم النزيل الكامل *</label>
+                        <input type="text" id="guestName" class="form-control" placeholder="مثال: عمار ياسر مفلح" required oninput="updateInvoice()">
+                    </div>
+
+                    <div class="form-group">
+                        <label>رقم الجوال (واتساب) *</label>
+                        <input type="tel" id="guestPhone" class="form-control" placeholder="مثال: 770000000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>اختر الغرفة المتاحة *</label>
+                        <select id="roomSelect" class="form-control" required onchange="updateInvoice()"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>عدد الليالي *</label>
+                        <input type="number" id="nightsInput" class="form-control" value="1" min="1" max="30" required oninput="updateInvoice()">
+                    </div>
+
+                    <div class="form-group">
+                        <label>الملحقات والمرافق الإضافية (اختياري)</label>
+                        <div class="addons-grid" id="addonsCheckboxes"></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-gold" style="width:100%; margin-top:1rem;">تأكيد الحجز في النظام</button>
+                </form>
+            </div>
+
+            <div class="invoice-box">
+                <h3 style="color:var(--gold); margin-bottom:1rem; border-bottom:1px solid var(--border-color); padding-bottom:0.8rem;">
+                    ملخص الفاتورة التقديرية
+                </h3>
+                <div class="invoice-row">
+                    <span>اسم النزيل:</span>
+                    <strong id="invGuest">-</strong>
+                </div>
+                <div class="invoice-row">
+                    <span>الغرفة المختارة:</span>
+                    <strong id="invRoom">-</strong>
+                </div>
+                <div class="invoice-row">
+                    <span>تكلفة الإقامة:</span>
+                    <strong id="invRoomCost">$0</strong>
+                </div>
+                <div class="invoice-row">
+                    <span>الملحقات المختارة:</span>
+                    <strong id="invAddonsList">لا يوجد</strong>
+                </div>
+                <div class="invoice-row">
+                    <span>تكلفة الملحقات:</span>
+                    <strong id="invAddonsCost">$0</strong>
+                </div>
+                <div class="invoice-total">
+                    <span>الإجمالي النهائي:</span>
+                    <span id="invTotal">$0</span>
+                </div>
+
+                <button type="button" onclick="sendWhatsApp()" class="btn btn-success" style="width:100%; margin-top:0.5rem;">
+                    إرسال تفاصيل الحجز عبر واتساب
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 <strong>Seiyun Grand Hotel</strong> - سيئون، حضرموت. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script src="js/hotel-data.js"></script>
+    <script>
+        let currentTotal = 0;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const params = new URLSearchParams(window.location.search);
+            const preRoom = params.get("room");
+            const preAddon = params.get("addon");
+
+            const rooms = getRooms();
+            const roomSelect = document.getElementById("roomSelect");
+            const availableRooms = rooms.filter(r => !r.isBooked);
+
+            if (availableRooms.length === 0) {
+                roomSelect.innerHTML = `<option value="">عذراً، جميع الغرف محجوزة حالياً</option>`;
+            } else {
+                availableRooms.forEach(r => {
+                    const selected = (preRoom && Number(preRoom) === r.roomNumber) ? "selected" : "";
+                    roomSelect.innerHTML += `<option value="${r.roomNumber}" ${selected}>غرفة #${r.roomNumber} - ${r.type} ($${r.price}/ليلة)</option>`;
+                });
+            }
+
+            const addons = getAddons();
+            const addonsContainer = document.getElementById("addonsCheckboxes");
+            addons.forEach(a => {
+                const checked = (preAddon && preAddon === a.id) ? "checked" : "";
+                addonsContainer.innerHTML += `
+                    <label class="addon-item">
+                        <input type="checkbox" value="${a.id}" ${checked} onchange="updateInvoice()">
+                        <div>
+                            <div style="font-weight:700; font-size:0.9rem;">${a.name}</div>
+                            <small style="color:var(--gold);">+$${a.price} ${a.perNight ? '/ ليلة' : '/ مرة'}</small>
+                        </div>
+                    </label>
+                `;
+            });
+
+            updateInvoice();
+        });
+
+        function updateInvoice() {
+            const rooms = getRooms();
+            const addons = getAddons();
+            const guest = document.getElementById("guestName").value.trim() || "-";
+            const roomNum = Number(document.getElementById("roomSelect").value);
+            const nights = Math.max(1, Number(document.getElementById("nightsInput").value) || 1);
+
+            const roomObj = rooms.find(r => r.roomNumber === roomNum);
+            const roomCost = roomObj ? roomObj.price * nights : 0;
+
+            let addonsCost = 0;
+            let selectedNames = [];
+            document.querySelectorAll("#addonsCheckboxes input:checked").forEach(cb => {
+                const addonObj = addons.find(a => a.id === cb.value);
+                if (addonObj) {
+                    selectedNames.push(addonObj.name.split(" (")[0]);
+                    addonsCost += addonObj.perNight ? (addonObj.price * nights) : addonObj.price;
+                }
+            });
+
+            currentTotal = roomCost + addonsCost;
+
+            document.getElementById("invGuest").textContent = guest;
+            document.getElementById("invRoom").textContent = roomObj ? `#${roomObj.roomNumber} (${nights} ليالٍ)` : "-";
+            document.getElementById("invRoomCost").textContent = `$${roomCost}`;
+            document.getElementById("invAddonsList").textContent = selectedNames.length ? selectedNames.join("، ") : "لا يوجد";
+            document.getElementById("invAddonsCost").textContent = `$${addonsCost}`;
+            document.getElementById("invTotal").textContent = `$${currentTotal}`;
+        }
+
+        function confirmBooking(e) {
+            e.preventDefault();
+            const roomNum = Number(document.getElementById("roomSelect").value);
+            if (!roomNum) return alert("لا توجد غرفة متاحة للحجز.");
+
+            const guestName = document.getElementById("guestName").value.trim();
+            const nights = Math.max(1, Number(document.getElementById("nightsInput").value) || 1);
+            const selectedAddons = Array.from(document.querySelectorAll("#addonsCheckboxes input:checked")).map(cb => cb.value);
+
+            const rooms = getRooms();
+            const idx = rooms.findIndex(r => r.roomNumber === roomNum);
+            if (idx !== -1) {
+                rooms[idx].isBooked = true;
+                rooms[idx].guestName = guestName;
+                rooms[idx].nights = nights;
+                rooms[idx].addons = selectedAddons;
+                saveRooms(rooms);
+                alert(`تم تأكيد حجز الغرفة #${roomNum} باسم النزيل (${guestName}) بنجاح! الإجمالي: $${currentTotal}`);
+                window.location.href = "rooms.html";
+            }
+        }
+
+        function sendWhatsApp() {
+            const guest = document.getElementById("guestName").value.trim() || "نزيل جديد";
+            const roomText = document.getElementById("invRoom").textContent;
+            const addonsText = document.getElementById("invAddonsList").textContent;
+            const msg = `مرحباً فندق Seiyun Grand Hotel، أرغب بتأكيد حجزي:%0A- الاسم: ${guest}%0A- الغرفة: ${roomText}%0A- الملحقات: ${addonsText}%0A- الإجمالي: $${currentTotal}`;
+            window.open(`https://wa.me/967770000000?text=${msg}`, "_blank");
+        }
+    </script>
+</body>
+</html>

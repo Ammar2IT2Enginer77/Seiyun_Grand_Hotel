@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة والوردية | Seiyun Grand Hotel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <div>
+                Seiyun Grand Hotel
+                <span>فندق سيئون جراند الفاخر</span>
+            </div>
+        </a>
+        <button class="menu-toggle" onclick="toggleMobileMenu()">☰</button>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="rooms.html">الغرف والأجنحة</a></li>
+            <li><a href="facilities.html">المرافق والملحقات</a></li>
+            <li><a href="booking.html">احجز الآن</a></li>
+            <li><a href="admin.html" class="active">لوحة الإدارة</a></li>
+        </ul>
+    </nav>
+
+    <section class="container">
+        <!-- شاشة تسجيل الدخول المحمية (بدون كشف كلمات المرور) -->
+        <div id="loginSection" class="login-card">
+            <h2 style="color:var(--gold); margin-bottom:0.5rem;">بوابة الموظفين والإدارة</h2>
+            <p style="color:var(--text-muted); margin-bottom:1.5rem; font-size:0.92rem;">
+                يرجى إدخال بيانات الاعتماد الخاصة بك للوصول إلى صلاحيات النظام
+            </p>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group" style="text-align:right;">
+                    <label>اسم المستخدم</label>
+                    <input type="text" id="usernameInput" class="form-control" placeholder="أدخل اسم المستخدم" required autocomplete="off">
+                </div>
+                <div class="form-group" style="text-align:right;">
+                    <label>كلمة المرور</label>
+                    <input type="password" id="passwordInput" class="form-control" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-gold" style="width:100%;">تسجيل الدخول</button>
+            </form>
+        </div>
+
+        <!-- لوحة التحكم بعد تسجيل الدخول -->
+        <div id="dashboardSection" style="display:none;">
+            <div class="role-banner">
+                <div>
+                    <h3 id="roleTitle" style="color:var(--gold);">لوحة التحكم</h3>
+                    <small id="roleDesc" style="color:var(--text-muted);"></small>
+                </div>
+                <button onclick="logout()" class="btn btn-danger">تسجيل الخروج</button>
+            </div>
+
+            <div id="welcomeToast" class="welcome-toast"></div>
+
+            <!-- جدول إدارة الغرف والحجوزات (متاح للوردية والإدارة) -->
+            <h3 style="color:var(--gold); margin-bottom:1rem;">إدارة الغرف وحالة الحجوزات</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>رقم الغرفة</th>
+                            <th>النوع</th>
+                            <th>السعر / ليلة</th>
+                            <th>الحالة</th>
+                            <th>اسم النزيل</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminRoomsTable"></tbody>
+                </table>
+            </div>
+
+            <!-- قسم الصلاحيات الكاملة للإدارة فقط (إضافة غرف وتعديل صور المرافق) -->
+            <div id="fullAdminTools" style="display:none;">
+                <div class="booking-layout" style="margin-top:2rem;">
+                    <!-- إضافة غرفة جديدة -->
+                    <div class="form-box">
+                        <h3 style="color:var(--gold); margin-bottom:1.2rem;">إضافة غرفة جديدة للنظام</h3>
+                        <form onsubmit="addNewRoom(event)">
+                            <div class="form-group">
+                                <label>رقم الغرفة</label>
+                                <input type="number" id="newRoomNum" class="form-control" placeholder="مثال: 301" required>
+                            </div>
+                            <div class="form-group">
+                                <label>نوع الغرفة</label>
+                                <input type="text" id="newRoomType" class="form-control" placeholder="مثال: جناح بانورامي" required>
+                            </div>
+                            <div class="form-group">
+                                <label>التصنيف</label>
+                                <select id="newRoomCat" class="form-control">
+                                    <option value="single">مفردة (Single)</option>
+                                    <option value="double">مزدوجة (Double)</option>
+                                    <option value="suite">جناح (Suite)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>السعر لليلة ($)</label>
+                                <input type="number" id="newRoomPrice" class="form-control" placeholder="180" required>
+                            </div>
+                            <div class="form-group">
+                                <label>صورة الغرفة (رابط URL أو رفع من الجهاز)</label>
+                                <input type="text" id="newRoomImgUrl" class="form-control" placeholder="https://..." style="margin-bottom:8px;">
+                                <input type="file" id="newRoomImgFile" accept="image/*" class="form-control">
+                            </div>
+                            <button type="submit" class="btn btn-gold" style="width:100%;">إضافة الغرفة</button>
+                        </form>
+                    </div>
+
+                    <!-- تحديث صور المرافق والغرف -->
+                    <div class="form-box">
+                        <h3 style="color:var(--gold); margin-bottom:1.2rem;">تحديث صور المرافق والغرف لاحقاً</h3>
+                        <form onsubmit="updateItemImage(event)">
+                            <div class="form-group">
+                                <label>اختر العنصر المراد تحديث صورته</label>
+                                <select id="targetItemSelect" class="form-control"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>رابط الصورة الجديد (URL)</label>
+                                <input type="text" id="updateImgUrl" class="form-control" placeholder="أدخل رابط الصورة هنا">
+                            </div>
+                            <div class="form-group">
+                                <label>أو اختر صورة مباشرة من جهازك</label>
+                                <input type="file" id="updateImgFile" accept="image/*" class="form-control">
+                            </div>
+                            <button type="submit" class="btn btn-gold" style="width:100%;">حفظ وتحديث الصورة</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 <strong>Seiyun Grand Hotel</strong> - سيئون، حضرموت. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script src="js/hotel-data.js"></script>
+    <script>
+        let currentRole = sessionStorage.getItem("sgh_role") || null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (currentRole) showDashboard(currentRole);
+        });
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById("usernameInput").value.trim().toLowerCase();
+            const pass = document.getElementById("passwordInput").value.trim();
+
+            if (user === "ammar" && pass === "1111") {
+                currentRole = "shift";
+                sessionStorage.setItem("sgh_role", "shift");
+                showDashboard("shift");
+            } else if (user === "admin" && pass === "2222") {
+                currentRole = "admin";
+                sessionStorage.setItem("sgh_role", "admin");
+                showDashboard("admin");
+            } else {
+                alert("بيانات الدخول غير صحيحة! يرجى التحقق والمحاولة مرة أخرى.");
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem("sgh_role");
+            currentRole = null;
+            document.getElementById("dashboardSection").style.display = "none";
+            document.getElementById("loginSection").style.display = "block";
+            document.getElementById("usernameInput").value = "";
+            document.getElementById("passwordInput").value = "";
+        }
+
+        function showDashboard(role) {
+            document.getElementById("loginSection").style.display = "none";
+            document.getElementById("dashboardSection").style.display = "block";
+
+            if (role === "shift") {
+                document.getElementById("roleTitle").textContent = "صلاحيات مسؤول الوردية (عمار)";
+                document.getElementById("roleDesc").textContent = "متاح: الترحيب بالنزلاء، تأكيد الحجز السريع، وإلغاء الحجوزات.";
+                document.getElementById("fullAdminTools").style.display = "none";
+            } else {
+                document.getElementById("roleTitle").textContent = "صلاحيات الإدارة العليا (المدير العام)";
+                document.getElementById("roleDesc").textContent = "صلاحيات كاملة: إدارة الحجوزات، إضافة وحذف الغرف، وتحديث صور المرافق.";
+                document.getElementById("fullAdminTools").style.display = "block";
+                populateImageTargets();
+            }
+            renderAdminTable();
+        }
+
+        function renderAdminTable() {
+            const rooms = getRooms();
+            const tbody = document.getElementById("adminRoomsTable");
+            tbody.innerHTML = "";
+
+            rooms.forEach(room => {
+                const deleteBtn = currentRole === "admin" 
+                    ? `<button onclick="deleteRoom(${room.roomNumber})" class="btn btn-danger" style="padding:5px 10px; font-size:0.82rem;">حذف</button>` 
+                    : "";
+
+                const actionBtns = room.isBooked
+                    ? `<button onclick="welcomeGuest('${room.guestName}', ${room.roomNumber})" class="btn btn-success" style="padding:5px 10px; font-size:0.82rem;">ترحيب</button>
+                       <button onclick="cancelBooking(${room.roomNumber})" class="btn btn-outline" style="padding:5px 10px; font-size:0.82rem;">إلغاء الحجز</button>
+                       ${deleteBtn}`
+                    : `<button onclick="quickBook(${room.roomNumber})" class="btn btn-gold" style="padding:5px 10px; font-size:0.82rem;">حجز سريع</button>
+                       ${deleteBtn}`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>#${room.roomNumber}</strong></td>
+                        <td>${room.type}</td>
+                        <td>$${room.price}</td>
+                        <td><span class="status-badge ${room.isBooked ? 'status-booked' : 'status-available'}">${room.isBooked ? 'محجوزة' : 'متاحة'}</span></td>
+                        <td>${room.isBooked ? room.guestName : '-'}</td>
+                        <td style="display:flex; gap:6px; flex-wrap:wrap;">${actionBtns}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function welcomeGuest(name, roomNum) {
+            const toast = document.getElementById("welcomeToast");
+            toast.style.display = "block";
+            toast.innerHTML = `✨ رسالة ترحيب رسمية: <strong>أهلاً وسهلاً بك أستاذ/ة ${name} في فندق Seiyun Grand Hotel (غرفة #${roomNum})، نتمنى لك إقامة سعيدة!</strong>`;
+        }
+
+        function quickBook(roomNum) {
+            const guest = prompt(`أدخل اسم النزيل لحجز الغرفة #${roomNum}:`);
+            if (!guest || !guest.trim()) return;
+            const rooms = getRooms();
+            const idx = rooms.findIndex(r => r.roomNumber === roomNum);
+            if (idx !== -1) {
+                rooms[idx].isBooked = true;
+                rooms[idx].guestName = guest.trim();
+                rooms[idx].nights = 1;
+                saveRooms(rooms);
+                renderAdminTable();
+            }
+        }
+
+        function cancelBooking(roomNum) {
+            if (!confirm(`هل أنت متأكد من إلغاء حجز الغرفة #${roomNum}؟`)) return;
+            const rooms = getRooms();
+            const idx = rooms.findIndex(r => r.roomNumber === roomNum);
+            if (idx !== -1) {
+                rooms[idx].isBooked = false;
+                rooms[idx].guestName = "";
+                rooms[idx].nights = 0;
+                rooms[idx].addons = [];
+                saveRooms(rooms);
+                renderAdminTable();
+            }
+        }
+
+        function deleteRoom(roomNum) {
+            if (currentRole !== "admin") return;
+            if (!confirm(`تحذير: سيتم حذف الغرفة #${roomNum} نهائياً من النظام!`)) return;
+            let rooms = getRooms();
+            rooms = rooms.filter(r => r.roomNumber !== roomNum);
+            saveRooms(rooms);
+            renderAdminTable();
+            populateImageTargets();
+        }
+
+        function readImageSource(urlInput, fileInput, callback) {
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => callback(e.target.result);
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                callback(urlInput.value.trim());
+            }
+        }
+
+        function addNewRoom(e) {
+            e.preventDefault();
+            if (currentRole !== "admin") return;
+            const roomNumber = Number(document.getElementById("newRoomNum").value);
+            const rooms = getRooms();
+            if (rooms.some(r => r.roomNumber === roomNumber)) {
+                return alert("رقم الغرفة موجود مسبقاً!");
+            }
+
+            readImageSource(document.getElementById("newRoomImgUrl"), document.getElementById("newRoomImgFile"), (imgData) => {
+                rooms.push({
+                    roomNumber,
+                    type: document.getElementById("newRoomType").value.trim(),
+                    category: document.getElementById("newRoomCat").value,
+                    price: Number(document.getElementById("newRoomPrice").value),
+                    isBooked: false,
+                    guestName: "",
+                    nights: 0,
+                    addons: [],
+                    description: "غرفة فندقية حديثة مضافة عبر لوحة الإدارة بأعلى معايير الراحة.",
+                    image: imgData || "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=900&q=80"
+                });
+                saveRooms(rooms);
+                e.target.reset();
+                renderAdminTable();
+                populateImageTargets();
+                alert("تمت إضافة الغرفة بنجاح!");
+            });
+        }
+
+        function populateImageTargets() {
+            const select = document.getElementById("targetItemSelect");
+            select.innerHTML = "";
+            getRooms().forEach(r => {
+                select.innerHTML += `<option value="room_${r.roomNumber}">غرفة #${r.roomNumber} - ${r.type}</option>`;
+            });
+            getAddons().forEach(a => {
+                select.innerHTML += `<option value="addon_${a.id}">مرفق: ${a.name}</option>`;
+            });
+        }
+
+        function updateItemImage(e) {
+            e.preventDefault();
+            if (currentRole !== "admin") return;
+            const target = document.getElementById("targetItemSelect").value;
+            readImageSource(document.getElementById("updateImgUrl"), document.getElementById("updateImgFile"), (imgData) => {
+                if (!imgData) return alert("يرجى إدخال رابط صورة أو اختيار ملف من جهازك.");
+                if (target.startsWith("room_")) {
+                    const num = Number(target.replace("room_", ""));
+                    const rooms = getRooms();
+                    const idx = rooms.findIndex(r => r.roomNumber === num);
+                    if (idx !== -1) { rooms[idx].image = imgData; saveRooms(rooms); }
+                } else if (target.startsWith("addon_")) {
+                    const id = target.replace("addon_", "");
+                    const addons = getAddons();
+                    const idx = addons.findIndex(a => a.id === id);
+                    if (idx !== -1) { addons[idx].image = imgData; saveAddons(addons); }
+                }
+                e.target.reset();
+                alert("تم تحديث الصورة وحفظها في الموقع بنجاح!");
+            });
+        }
+    </script>
+</body>
+</html>

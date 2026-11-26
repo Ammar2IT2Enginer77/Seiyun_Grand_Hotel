@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الغرف والأجنحة | Seiyun Grand Hotel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <div>
+                Seiyun Grand Hotel
+                <span>فندق سيئون جراند الفاخر</span>
+            </div>
+        </a>
+        <button class="menu-toggle" onclick="toggleMobileMenu()">☰</button>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html">الرئيسية</a></li>
+            <li><a href="rooms.html" class="active">الغرف والأجنحة</a></li>
+            <li><a href="facilities.html">المرافق والملحقات</a></li>
+            <li><a href="booking.html">احجز الآن</a></li>
+            <li><a href="admin.html">لوحة الإدارة</a></li>
+        </ul>
+    </nav>
+
+    <section class="container">
+        <div class="section-header">
+            <h2>دليل الغرف والأجنحة الفندقية</h2>
+            <p>استعرض جميع الغرف، تحقق من حالتها الفورية، وانتقل مباشرة لإتمام حجزك</p>
+        </div>
+
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterRooms('all', this)">الكل</button>
+            <button class="filter-btn" onclick="filterRooms('available', this)">المتاحة فقط</button>
+            <button class="filter-btn" onclick="filterRooms('single', this)">غرف مفردة</button>
+            <button class="filter-btn" onclick="filterRooms('double', this)">غرف مزدوجة</button>
+            <button class="filter-btn" onclick="filterRooms('suite', this)">أجنحة ملكية</button>
+        </div>
+
+        <div class="grid-3" id="roomsContainer"></div>
+    </section>
+
+    <footer>
+        <p>© 2026 <strong>Seiyun Grand Hotel</strong> - سيئون، حضرموت. جميع الحقوق محفوظة.</p>
+    </footer>
+
+    <script src="js/hotel-data.js"></script>
+    <script>
+        function renderRooms(filter = 'all') {
+            const rooms = getRooms();
+            const container = document.getElementById("roomsContainer");
+            container.innerHTML = "";
+
+            const filtered = rooms.filter(r => {
+                if (filter === 'available') return !r.isBooked;
+                if (filter === 'single' || filter === 'double' || filter === 'suite') return r.category === filter;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p style="text-align:center; grid-column:1/-1; color:var(--text-muted);">لا توجد غرف مطابقة لهذا التصنيف حالياً.</p>`;
+                return;
+            }
+
+            filtered.forEach(room => {
+                container.innerHTML += `
+                    <div class="card">
+                        <img src="${room.image}" alt="${room.type}" class="card-img">
+                        <div class="card-body">
+                            <div class="card-top">
+                                <span class="room-num">غرفة #${room.roomNumber}</span>
+                                <span class="status-badge ${room.isBooked ? 'status-booked' : 'status-available'}">
+                                    ${room.isBooked ? 'محجوزة' : 'متاحة للحجز'}
+                                </span>
+                            </div>
+                            <h3 class="card-title">${room.type}</h3>
+                            <p class="card-desc">${room.description}</p>
+                            <div class="card-price">$${room.price} <span>/ ليلة</span></div>
+                            ${room.isBooked 
+                                ? `<button class="btn btn-outline" disabled style="opacity:0.5; cursor:not-allowed;">غير متاحة حالياً</button>`
+                                : `<a href="booking.html?room=${room.roomNumber}" class="btn btn-gold">احجز الآن</a>`
+                            }
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function filterRooms(filter, btn) {
+            document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderRooms(filter);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => renderRooms('all'));
+    </script>
+</body>
+</html>
